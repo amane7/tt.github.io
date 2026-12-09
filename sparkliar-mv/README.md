@@ -36,8 +36,10 @@ npm install            # フォント(@fontsource)。playwright と ffmpeg は�
 #   assets/audio/Sparkliar.mp3 , assets/audio/song_44k.wav（44.1kHz WAV）
 #   assets/art/*.png（tools/art.py が設定画から切り出す RGBA スプライト）
 node tools/shot.mjs out/preview.jpg 12 45 100 150   # 静止画プレビュー
-node render.mjs                                      # out/Sparkliar_MV.mp4 を生成（4コアで約7分）
+node render.mjs                                      # out/Sparkliar_MV.mp4 を生成（4コアで約9分）
 node render.mjs --from 39 --to 47 --out out/part.mp4 # 一部だけ
+node tools/shot.mjs out/thumbnail.jpg --full 177     # 1920×1080 の単体フレーム（サムネイル用）
+tools/qc.sh out/Sparkliar_MV.mp4 out/qc.jpg 12 45 100 # エンコード後の動画から検収用シートを作る
 ```
 
 ブラウザで `src/index.html?play` を開くと音源つきのリアルタイムプレビューになります（要ローカルHTTPサーバ）。
