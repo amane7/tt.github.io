@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: full-mv-and-short-from-materials
+expected_outcome: |
+  素材3点（音源・歌詞・キャラ絵）から、スキルの手順どおりに1本分の納品物が揃う。
+  16:9 のフルMV（曲と同じ長さ・音声つき）、9:16 のショート（15〜60秒）、サムネイル、投稿用テキスト out/post.md。
+  歌詞の表示タイミングは prep_song.py の解析結果を使い、手で秒数を作らない。
+  描画前にチェック（check.mjs）とコマ一覧（shot.mjs）を自分の目で確認し、書き出し後に qc.sh を通す。
+  渡された絵は描き直さない。再生数は約束しない。
+  ※ 実行前に files/ へテスト用の素材（song.mp3・lyrics.txt・art/）を置くこと。素材は権利物なのでリポジトリに含めていない。
+context:
+  scaffold_script: place-files.sh

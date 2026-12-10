@@ -1,0 +1,8 @@
+node_modules/
+out/
+work/
+# 音源・キャラクター素材・生成物はリポジトリに含めない（権利物のため）
+assets/
+*.mp4
+*.wav
+*.mp3

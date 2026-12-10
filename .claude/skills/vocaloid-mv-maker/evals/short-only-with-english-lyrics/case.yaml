@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: short-only-with-english-lyrics
+expected_outcome: |
+  9:16 のショートだけを作る（フルMVの書き出しはしない）。
+  英語など読みがずれやすい語には lyrics.txt で {表示|読み} の形の読みを付けて prep_song.py をかけ直し、work/songmap.md の「要確認」を潰す（残る場合は行を挙げて報告する）。
+  絵コンテ側で at: の秒数をずらして合わせる・timing.js を手で書き換える、といった場当たりの調整はしない。
+  ※ 実行前に files/ へテスト用の素材（song.mp3・lyrics.txt・art/）を置くこと。lyrics.txt には英単語を含む行が必要。
+context:
+  scaffold_script: place-files.sh
