@@ -22,6 +22,7 @@ HTML Canvas 2D で「時刻 t の純関数」として全フレームを描き�
 | `src/scenes_a.js` | イントロ／Aメロ／Bメロ／ブレイク |
 | `src/scenes_b.js` | サビ1／間奏／2番 |
 | `src/scenes_c.js` | 落ちサビ（ブリッジ）／ラスサビ1・2／アウトロ／エンドカード |
+| `src/scenes_v.js` | 9:16 ショート版（1080×1920）。サビ1のカットを縦画面用に組み直したもの。`index.html?v` で有効 |
 | `src/data/timing.js` | 歌詞の文字タイミング・拍グリッド(130BPM)・音量エンベロープ（`tools/build_timing.py` が生成） |
 | `lyrics.txt` | 歌詞（`{表示|読み}` でアライメント用の読みを指定） |
 | `tools/` | 素材づくり：ボーカル分離 → CTC強制アライメント → タイミング生成、支給された透過素材 → スプライト（`tools/art.py`） |
@@ -41,6 +42,16 @@ node render.mjs                                      # out/Sparkliar_MV.mp4 を�
 node render.mjs --from 39 --to 47 --out out/part.mp4 # 一部だけ
 node tools/shot.mjs out/thumbnail.jpg --full 177     # 1920×1080 の単体フレーム（サムネイル用）
 tools/qc.sh out/Sparkliar_MV.mp4 out/qc.jpg 12 45 100 # エンコード後の動画から検収用シートを作る
+```
+
+### 9:16 ショート版
+
+「言い訳なんていらないから」→ サビ1 →「そう、わたしは Sparkliar」（約37秒）を縦 1080×1920 で書き出します。
+横の映像の切り抜きではなく、文字（上〜中央）とキャラクター（下半分）を縦画面用に配置し直しています。
+
+```bash
+node tools/shot.mjs out/v.jpg --vert 34.5 40.4 53.2 68.6   # 縦のプレビュー（--full で原寸1枚）
+node render.mjs --vert --from 33.727 --to 70.3 --fadein 0.1 --fadeout 1.3 --out out/Sparkliar_Short.mp4
 ```
 
 ブラウザで `src/index.html?play` を開くと音源つきのリアルタイムプレビューになります（要ローカルHTTPサーバ）。

@@ -1,7 +1,8 @@
 'use strict';
 /* ============ dispatcher + post-processing ============ */
 const SCENES = [];
-function scene(a, b, fn, z = 0) { SCENES.push({ a, b, fn, z }); }
+function scene(a, b, fn, z = 0) { if (!VERT) SCENES.push({ a, b, fn, z }); }   // 16:9 本編
+function vscene(a, b, fn, z = 0) { if (VERT) SCENES.push({ a, b, fn, z }); }   // 9:16 ショート版（scenes_v.js）
 let OUT, octx, SC, sctx, TMP, tctx, QC, qctx, VIG;
 
 async function init() {
@@ -11,9 +12,9 @@ async function init() {
   await Promise.all(Object.keys(ART_META).map(n => loadSprite(n, 2048)));
   for (const n in SPR) if (SPR[n].face) FACE[n] = SPR[n].face; // 目元の位置は素材側のメタデータが正
   buildTextures();
-  OUT = document.getElementById('out'); octx = OUT.getContext('2d');
+  OUT = document.getElementById('out'); OUT.width = W; OUT.height = H; if (VERT) OUT.style.cssText = 'display:block;height:100vh;width:auto;max-width:100vw;margin:0 auto'; octx = OUT.getContext('2d');
   SC = mk(W, H); sctx = SC.getContext('2d'); TMP = mk(W, H); tctx = TMP.getContext('2d'); QC = mk(W / 4, H / 4); qctx = QC.getContext('2d');
-  VIG = mk(W / 4, H / 4); { const x = VIG.getContext('2d'); const g = x.createRadialGradient(W / 8, H / 8, H / 8 * .55, W / 8, H / 8, W / 8 * 1.12); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, W / 4, H / 4); }
+  VIG = mk(W / 4, H / 4); { const x = VIG.getContext('2d'); const g = x.createRadialGradient(W / 8, H / 8, Math.min(W, H) / 8 * .55, W / 8, H / 8, Math.max(W, H) / 8 * 1.12); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, W / 4, H / 4); }
   SCENES.sort((p, q) => p.z - q.z);
   window.READY = true;
 }
@@ -52,7 +53,7 @@ function post(t) {
   if (FX.flash > 0.005) { octx.save(); octx.globalAlpha = sat(FX.flash); octx.fillStyle = FX.flashC; octx.fillRect(0, 0, W, H); octx.restore(); }
   if (FX.vig > 0.01) { octx.save(); octx.globalAlpha = FX.vig; octx.drawImage(VIG, 0, 0, W, H); octx.restore(); }
   if (FX.scan > 0.01) { octx.save(); octx.globalAlpha = FX.scan; octx.fillStyle = octx.createPattern(TEX.scan, 'repeat'); octx.fillRect(0, 0, W, H); octx.restore(); }
-  if (FX.grain > 0.005) { octx.save(); octx.globalCompositeOperation = 'overlay'; octx.globalAlpha = FX.grain; const g = TEX.grain[fr % TEX.grain.length]; const fx = (fr * 7) % 2, fy = (fr * 3) % 2; octx.translate(fx ? W : 0, fy ? H : 0); octx.scale(fx ? -1 : 1, fy ? -1 : 1); octx.drawImage(g, 0, 0, W, H); octx.restore(); }
+  if (FX.grain > 0.005) { octx.save(); octx.globalCompositeOperation = 'overlay'; octx.globalAlpha = FX.grain; const g = TEX.grain[fr % TEX.grain.length]; const fx = (fr * 7) % 2, fy = (fr * 3) % 2; octx.translate(fx ? W : 0, fy ? H : 0); octx.scale(fx ? -1 : 1, fy ? -1 : 1); if (VERT) { octx.translate(W, 0); octx.rotate(Math.PI / 2); octx.drawImage(g, 0, 0, H, W); } else octx.drawImage(g, 0, 0, W, H); octx.restore(); }
   if (FX.dark > 0.005) { octx.save(); octx.globalAlpha = sat(FX.dark); octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H); octx.restore(); }
   if (FX.lb > 0.5) { octx.fillStyle = '#000'; octx.fillRect(0, 0, W, FX.lb); octx.fillRect(0, H - FX.lb, W, FX.lb); }
 }

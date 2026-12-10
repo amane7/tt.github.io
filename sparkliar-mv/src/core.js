@@ -3,7 +3,8 @@
    Sparkliar MV — core: timing, math, text, sprites, motifs
    すべて「時刻 t の純関数」で描く（フレーム単位で再現可能）
    ============================================================ */
-const W = 1920, H = 1080;
+const VERT = new URLSearchParams(location.search).has('v'); // ?v = 9:16 ショート版
+const W = VERT ? 1080 : 1920, H = VERT ? 1920 : 1080;
 const TM = window.TIMING, BEAT = TM.beat, BAR = BEAT * 4, BAR0 = TM.bar0;
 const bar = k => BAR0 + k * BAR;                 // 小節 k の頭の時刻
 const LY = TM.lines;
