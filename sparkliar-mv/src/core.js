@@ -244,23 +244,27 @@ function label(ctx, str, x, y, o = {}) {
 const SPR = {};
 function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('img ' + src)); im.src = src; }); }
+let ART_META = {};
+/* スプライト = 実ビットマップ c ＋「基準枠」(w,h)。レイアウト（アンカー・高さ・顔の位置）は基準枠に対する比率で指定し、
+   bx,by は基準枠の原点から見たビットマップの左上。絵が枠からはみ出していてもレイアウトは変わらない。 */
 async function loadSprite(name, maxH) {
   const im = await loadImg(`../assets/art/${name}.png`);
+  const m = ART_META[name] || {}, ref = m.ref || [0, 0, im.width, im.height];
   let w = im.width, h = im.height, src = im; const k = Math.min(1, maxH / h);
   // step-down for quality
   while (h * .5 > maxH) { const c = mk(w / 2, h / 2); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); src = c; w = c.width; h = c.height; }
   const c = mk(im.width * k, im.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
-  SPR[name] = { c, w: c.width, h: c.height, sil: new Map(), ol: new Map() };
+  SPR[name] = { c, w: ref[2] * k, h: ref[3] * k, bx: -ref[0] * k, by: -ref[1] * k, face: m.face, meta: m, sil: new Map(), ol: new Map() };
 }
 function silhouette(name, color) {
   const s = SPR[name]; let c = s.sil.get(color);
-  if (!c) { c = mk(s.w, s.h); const x = c.getContext('2d'); x.drawImage(s.c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, s.w, s.h); s.sil.set(color, c); }
+  if (!c) { c = mk(s.c.width, s.c.height); const x = c.getContext('2d'); x.drawImage(s.c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); s.sil.set(color, c); }
   return c;
 }
 function outlineOf(name, r, color) {
   const s = SPR[name], key = r + color; let c = s.ol.get(key);
   if (!c) {
-    c = mk(s.w + r * 2 + 4, s.h + r * 2 + 4); const x = c.getContext('2d'); const n = 28;
+    c = mk(s.c.width + r * 2 + 4, s.c.height + r * 2 + 4); const x = c.getContext('2d'); const n = 28;
     for (let i = 0; i < n; i++) { const a = i / n * TAU; x.drawImage(s.c, r + 2 + Math.cos(a) * r, r + 2 + Math.sin(a) * r); }
     x.drawImage(s.c, r + 2, r + 2);
     // harden alpha
@@ -274,7 +278,7 @@ function spr(ctx, name, o) {
   const s = SPR[name]; const k = (o.h ? o.h / s.h : 1) * (o.sc || 1);
   ctx.save(); ctx.translate(o.x, o.y); if (o.rot) ctx.rotate(o.rot); ctx.scale(k * (o.flip ? -1 : 1) * (o.sxk || 1), k * (o.syk || 1));
   ctx.globalAlpha *= (o.a ?? 1); ctx.imageSmoothingQuality = 'high';
-  const ax = (o.ax ?? .5) * s.w, ay = (o.ay ?? 1) * s.h;
+  const ax = (o.ax ?? .5) * s.w - s.bx, ay = (o.ay ?? 1) * s.h - s.by;
   if (o.sh) { const f = (o.flip ? -1 : 1); ctx.drawImage(o.ol ? outlineOf(name, o.ol[0], o.sh[2]) : silhouette(name, o.sh[2]), -ax + o.sh[0] / k * f - (o.ol ? o.ol[0] + 2 : 0), -ay + o.sh[1] / k - (o.ol ? o.ol[0] + 2 : 0)); }
   if (o.ol) { const r = o.ol[0]; ctx.drawImage(outlineOf(name, r, o.ol[1]), -ax - r - 2, -ay - r - 2); }
   if (o.sil) ctx.drawImage(silhouette(name, o.sil), -ax, -ay);

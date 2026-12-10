@@ -3,11 +3,13 @@
 const SCENES = [];
 function scene(a, b, fn, z = 0) { SCENES.push({ a, b, fn, z }); }
 let OUT, octx, SC, sctx, TMP, tctx, QC, qctx, VIG;
-const SPRITES = { front: 1500, back: 1300, profile: 1200, ex_smirk: 1180, ex_sing: 1249, ex_prank: 1200, ex_pout: 1193, horn: 520, mic: 620, pins: 480, sleeve: 600, tank: 640, choker: 300, bracelet: 300 };
+
 async function init() {
   const all = LY.map(l => l.text).join('') + 'Sparkliar0123456789%℃×？！';
   await Promise.all(Object.keys(FONTS).map(k => document.fonts.load(fontStr(k, 40), all + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')));
-  await Promise.all(Object.entries(SPRITES).map(([n, h]) => loadSprite(n, h)));
+  ART_META = await (await fetch('../assets/art/meta.json')).json();
+  await Promise.all(Object.keys(ART_META).map(n => loadSprite(n, 2048)));
+  for (const n in SPR) if (SPR[n].face) FACE[n] = SPR[n].face; // 目元の位置は素材側のメタデータが正
   buildTextures();
   OUT = document.getElementById('out'); octx = OUT.getContext('2d');
   SC = mk(W, H); sctx = SC.getContext('2d'); TMP = mk(W, H); tctx = TMP.getContext('2d'); QC = mk(W / 4, H / 4); qctx = QC.getContext('2d');

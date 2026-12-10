@@ -30,13 +30,15 @@ function senko(ctx, t, o) { // {x,y,top,dx,bead,power,seed,scale,ember}
   }
   if (o.power > 0.01) sparkler(ctx, t, { x, y, power: o.power, seed: o.seed || 61, scale: o.scale || 1 });
 }
-function bandaid(ctx, x, y, w, rot, k = 1) {
-  if (k <= 0) return; const h = w * .32, s = E.outB(sat(k)); ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
-  ctx.fillStyle = 'rgba(20,16,28,.4)'; rrect(ctx, -w / 2 + 7, -h / 2 + 9, w, h, h / 2); ctx.fill();
-  ctx.fillStyle = '#f0c49a'; rrect(ctx, -w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.stroke();
-  ctx.fillStyle = '#fbe6cc'; rrect(ctx, -w * .17, -h / 2 + 5, w * .34, h - 10, 6); ctx.fill();
-  ctx.fillStyle = 'rgba(140,90,50,.55)'; for (const sg of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { ctx.beginPath(); ctx.arc(sg * (w * .26 + i * w * .06), (j - .5) * h * .38, Math.max(2, w * .012), 0, TAU); ctx.fill(); }
-  ctx.restore();
+function lockup(ctx, t, o) { // 支給ロゴの組み（「わたしは」＋ Sparkliar ＋ 集中線）をステッカー風に
+  const a = t - o.t0, k = o.s / 178;
+  const kw = E.outB(prog(a, -.04, .16)); if (kw > 0) spr(ctx, 'logo_watashi', { x: o.x - 318 * k, y: o.y - 262 * k, ax: .5, ay: .5, sc: .47 * k * kw, ol: [8, C.white], sh: [9, 9, C.ink] });
+  logo(ctx, t, { x: o.x, y: o.y, s: o.s, t0: o.t0, dt: o.dt, ol: [12, C.white], sh: [16, 16, C.ink] });
+  const kb = E.outB(prog(a, 9 * o.dt, 9 * o.dt + .18)); if (kb > 0) spr(ctx, 'logo_burst', { x: o.x + 452 * k, y: o.y - 258 * k, ax: .5, ay: .5, sc: .4 * k * kb * (1 + .05 * Math.sin(t * 14)), rot: .08, ol: [7, C.white], sh: [7, 7, C.ink] });
+}
+function bandaid(ctx, x, y, w, rot, k = 1) { // 支給素材の絆創膏。w = 長辺の長さ、rot = 長辺の向き
+  if (k <= 0) return; const s = E.outB(sat(k)), sp = SPR.bandaid, sc = w / 530 * s;
+  spr(ctx, 'bandaid', { x, y, ax: .5, ay: .5, sc, rot: rot + .6, sh: [7, 9, 'rgba(20,16,28,.4)'] });
 }
 function tagLabel(ctx, str, x, y, size, rot, bg, fg) {
   if (size < 2) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = fontStr('zk', size); const w = ctx.measureText(str).width + size * .8, h = size * 1.5;
@@ -254,7 +256,7 @@ scene(LY[43].start - .03, LY[44].start - .03, (ctx, t) => { // L43 今日も願�
   glow(ctx, mx, my, 520 + hK * 200, C.gold2, .55 + hK * .3); glow(ctx, mx, my, 200, '#fff', .5 + hK * .4);
   // 願いの星がマイクへ吸い込まれていく
   for (let n = 0; n < 34; n++) { const k = frac((t - ts) * .95 + rnd(51, n)), an = rnd(52, n) * TAU, d = (1 - E.inQ(k)) * (700 + rnd(53, n) * 900); star4(ctx, mx + Math.cos(an + k * 1.2) * d, my + Math.sin(an + k * 1.2) * d * .8, (10 + rnd(54, n) * 30) * (1 - k * .7), [C.gold2, '#fff', C.pink][n % 3], t * 2 + n, .14); }
-  spr(ctx, 'mic', { x: mx - 250, y: my + 850, h: 1000 * (1 + hK * .06), rot: .3, ol: [10, C.white], sh: [-22, 18, C.mag], ax: .5, ay: 1 });
+  spr(ctx, 'mic', { x: mx - 330, y: my + 790, h: 1000 * (1 + hK * .06), rot: .42, ol: [10, C.white], sh: [-22, 18, C.mag], ax: .5, ay: 1 });
   block(ctx, t, { i: 43, x: 90, y: 130, lh: 1.02, anim: 'slam', rows: [
     [['今日も', { f: 'dela', s: 130, c: C.white }]],
     [['願い', { f: 'dela', s: 400, c: C.gold2, sh: [16, 16, C.mag], o: C.ink, ow: 26, lhk: .92 }], ['を', { f: 'dela', s: 150, c: C.white, ml: .04 }]],
@@ -262,7 +264,7 @@ scene(LY[43].start - .03, LY[44].start - .03, (ctx, t) => { // L43 今日も願�
   impact(ctx, t, tN, 480, 480, C.gold2, 900, .45); impact(ctx, t, tK, mx, my, '#fff', 700, .4);
   ctx.restore(); shake(t, hN * 16 + hK * 10); FX.rgb += 2 + kp * 4 + hN * 8; FX.flash = Math.max(FX.flash, hit(t, ts - .03, .1) * .6); FX.bloom = .34; FX.vig = .5;
 });
-function dancePose(b) { const P = [['front', 0, -200, -.07], ['front', 1, 0, .06], ['back', 0, 200, -.05], ['front', 1, 0, .08], ['front', 0, 200, .07], ['back', 1, 0, -.06], ['front', 1, -200, .05], ['front', 0, 0, -.08]]; return P[((b % 8) + 8) % 8]; }
+function dancePose(b) { const P = [['front', 0, -200, -.07], ['side', 1, 0, .06], ['back', 0, 200, -.05], ['side', 0, 0, .08], ['front', 0, 200, .07], ['side', 0, 0, -.06], ['back', 1, -200, .05], ['side', 1, 0, -.08]]; return P[((b % 8) + 8) % 8]; }
 scene(LY[44].start - .03, bar(78), (ctx, t) => { // L44 無様に、人知れず踊ってみせましょう
   const ts = LY[44].start, tH = ct(44, '人') - .07, tO = ct(44, '踊') - .07, tMs = ct(44, 'み') - .07, kp = kick(t), dance = t >= tO;
   const rise = E.inQ(prog(t, 143.3, bar(78)));
@@ -364,9 +366,7 @@ scene(LY[54].start - .03, LY[55].start - .03, (ctx, t) => { // L54 わたしは 
     fill(ctx, C.mag); sunburst(ctx, 620, 560, 36, t * .4, null, 'rgba(255,255,255,.15)'); halftone(ctx, '#8a004b', 3, 760, .8); halftone(ctx, '#ffd0e8', 2, 420, .5);
     speedLines(ctx, 620, 520, 80, beatIdx(t, 2) + 9, 'rgba(20,16,28,.26)', 560, 240, 28);
     spr(ctx, 'front', { x: 540, y: 2060, h: 2100 * (1 + bp * .014 + h * .05), ol: [10, C.white], sh: [-34, 24, C.ink] });
-    const kb = E.outE(prog(a, 0, .2)); ctx.save(); ctx.translate(1330, 700); ctx.rotate(-.035); ctx.fillStyle = C.ink; ctx.fillRect(900 - 1560 * kb, -172, 1560 * kb, 316); ctx.fillStyle = C.gold; ctx.fillRect(900 - 1560 * kb, -186, 1560 * kb, 8); ctx.fillRect(900 - 1560 * kb, 150, 1560 * kb, 8); ctx.restore();
-    label(ctx, 'わたしは', 836, 640, { f: 'dela', s: 80, c: C.gold2, rot: -.035, tr: .06 });
-    logo(ctx, t, { x: 1330, y: 812, s: 186, t0: tS, dt: .066, shadow: C.purple2 });
+    lockup(ctx, t, { x: 1338, y: 838, s: 178, t0: tS, dt: .066 });
     burst(ctx, t, { t0: tS, x: 1330, y: 700, n: 80, seed: 29, speed: 2200, life: 1, color: ['#fff', C.gold2, C.ink], size: 6, mode: 'source-over' });
     embers(ctx, t, { n: 60, seed: 21, color: ['#fff', C.gold2, C.ink], size: 6, rise: 1000, alpha: .8, mode: 'source-over' });
     ctx.restore(); shake(t, h * 22); FX.rgb += 2 + kp * 4 + h * 14; FX.flash = Math.max(FX.flash, hit(t, tS, .14) * .9); FX.bloom = .28; FX.vig = .4;
@@ -413,16 +413,17 @@ scene(LY[56].start - .03, bar(100), (ctx, t) => { // L56 わたしが、わた�
    ============================================================ */
 scene(bar(100), 192.5, (ctx, t) => {
   const T0 = bar(100), a = t - T0, kp = kick(t), sn = snare(t), bp = beatPulse(t, .15), roll = E.inQ(prog(t, bar(102), 192.3)), h0 = hit(t, T0, .4);
-  ctx.save(); cam(ctx, 1 + kp * .016 + roll * .07 + h0 * .05, Math.sin(t * 1.3) * .005, 900, 540);
+  ctx.save(); cam(ctx, 1 + kp * .016 + roll * .04 + h0 * .05, Math.sin(t * 1.3) * .005, 1500, 560);
   chorusBg(ctx, t, { cx: 560, cy: 560 });
   speedLines(ctx, 560, 520, 80, beatIdx(t, 2) + 3, 'rgba(230,0,126,.3)', 560, 240, 28);
   flames(ctx, t, { y: H + 60, h: 300 + roll * 420, seed: 5, speed: 1.5, colors: [C.purple2, C.mag, C.gold, C.gold2] });
   spr(ctx, 'front', { x: 540 + Math.sin(t * 2.2) * 8, y: 2060, h: 2100 * (1 + bp * .014 + h0 * .05), ol: [9, C.white], sh: [-36, 24, C.mag], rot: Math.sin(t * BEAT * 6.8) * .01 });
   embers(ctx, t, { n: 90, seed: 11, color: [C.gold2, '#fff', C.pink], size: 6, rise: 1100, alpha: .9 });
-  ctx.save(); ctx.translate(1325, 760); ctx.rotate(-.035); ctx.fillStyle = 'rgba(8,6,12,.9)'; const kb = E.outE(prog(a, 0, .25)); ctx.fillRect(900 - 1560 * kb, -186, 1560 * kb, 372); ctx.fillStyle = C.gold; ctx.fillRect(900 - 1560 * kb, -200, 1560 * kb, 8); ctx.fillRect(900 - 1560 * kb, 192, 1560 * kb, 8); ctx.restore();
-  logo(ctx, t, { x: 1325, y: 850, s: 190, t0: T0, dt: .07, shadow: C.purple2 });
-  if (a > .7) label(ctx, 'わ た し は 、 わ た し の た め に 。', 1330, 916, { f: 'min', s: 40, c: C.paper, align: 'center', rot: -.035, a: prog(a, .7, 1.1) * .95 });
-  if (a > .9) { const st = logoStar({ x: 1325, y: 850, s: 190 }); sparkler(ctx, t, { x: st[0], y: st[1], power: .9 + roll * 1.6 + sn * .4, seed: 9, scale: 1 + roll * 1.2 }); }
+  const LK = { x: 1338, y: 800, s: 178, t0: T0, dt: .07 };
+  lockup(ctx, t, LK);
+  if (a > .7) { const ka = prog(a, .7, 1.0); ctx.save(); ctx.translate(1338, 925); ctx.rotate(-.045); ctx.globalAlpha = ka; ctx.fillStyle = 'rgba(8,6,12,.88)'; ctx.fillRect(-430, -34, 860, 62); ctx.fillStyle = C.gold; ctx.fillRect(-430, -40, 860 * E.outE(ka), 5); ctx.restore();
+    label(ctx, 'わ た し は 、 わ た し の た め に 。', 1338, 938, { f: 'min', s: 38, c: C.paper, align: 'center', rot: -.045, a: ka * .97 }); }
+  if (a > .9) { const st = logoStar(LK); sparkler(ctx, t, { x: st[0], y: st[1], power: .9 + roll * 1.6 + sn * .4, seed: 9, scale: 1 + roll * 1.2 }); }
   ticker(ctx, 'Sparkliar ✦ わたしは、わたしのために ✦ ', 70, 96, t * 420, { c: C.gold2, rot: -.012 });
   ticker(ctx, '他の誰でもない ✦ わたしが、わたしでいるために ✦ ', 1016, 96, -t * 420 + 900, { c: C.pink, rot: -.012 });
   ctx.restore();

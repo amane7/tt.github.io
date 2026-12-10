@@ -114,7 +114,7 @@ function chorusBuki(ctx, t, i, v) { // 「鋭い武器にして」
   fill(ctx, hot ? '#16060f' : '#0a0710'); halftone(ctx, hot ? C.gold : C.mag, 0, 900, .5); stripes(ctx, 'rgba(255,255,255,.035)', 90, t * 400, -.6, .3);
   // 鋭い眼
   eyeBand(ctx, 'profile', { x: 1330, y: 330 + (1 - E.outE(prog(t, t1, t1 + .25))) * -500, w: 1500, h: 300, skew: 150, zoom: 900, bg: hot ? C.gold : C.mag, half: hot ? '#8a6a10' : '#8a004b', border: C.white, bw: 10, rot: -.12, flip: true });
-  if (t >= t2) spr(ctx, 'horn', { x: 1520, y: 1180, h: 1050 * (1 + h2 * .08), rot: .5, ol: [10, C.white], sh: [-24, 18, hot ? C.gold : C.mag], ax: .5, ay: 1 });
+  if (t >= t2) spr(ctx, 'horn', { x: 1610, y: 1150, h: 930 * (1 + h2 * .08), rot: .2, ol: [10, C.white], sh: [-24, 18, hot ? C.gold : C.mag], ax: .5, ay: 1 });
   block(ctx, t, { i, x: 100, y: 130, anim: 'side', rows: [[['鋭い', { f: 'dela', s: 330, c: C.white, sk: -.32, sh: [14, 14, hot ? C.gold : C.mag], tr: .04 }]]] });
   block(ctx, t, { i, x: 150, y: 480, anim: 'slam', lh: 1.0, rows: [[['鋭い', { s: 1, c: 'none' }]], [['武器', { f: 'dela', s: 470, c: hot ? C.gold2 : C.mag, sh: [18, 18, C.white], sk: -.12 }], ['にして', { f: 'dela', s: 150, c: C.white, ml: .1, k: 'pop' }]]] });
   for (let n = 0; n < 3; n++) { const tt = t1 + n * .09; if (t > tt) star4(ctx, 1150 + n * 240, 230 + n * 40, (70 - n * 14) * (hit(t, tt, .25) + .25 + .1 * Math.sin(t * 20 + n)), '#fff', t * 2 + n, .1); }
@@ -153,9 +153,9 @@ function titleHit(ctx, t, t0, o = {}) { // 「Sparkliar」ロゴの一撃
   const a = t - t0, h = hit(t, t0, .4);
   fill(ctx, C.black); radial(ctx, W / 2, 540, 1000, `rgba(230,0,126,${(.28 + h * .3).toFixed(3)})`, 'rgba(0,0,0,0)');
   if (a > 0) { sunburst(ctx, W / 2, 540, 40, t * .15, null, 'rgba(230,0,126,.10)'); burst(ctx, t, { t0, x: W / 2, y: 520, n: 90, seed: o.seed || 7, speed: 2600, life: 1.1, color: [C.gold2, '#fff', C.pink], size: 6 }); }
-  logo(ctx, t, { x: W / 2, y: 640, s: 340, t0, dt: .085, shadow: C.purple2 });
-  if (a > .8) { const st = logoStar({ x: W / 2, y: 640, s: 340 }); sparkler(ctx, t, { x: st[0], y: st[1], power: 1.1, seed: 9, scale: 1.1 }); }
-  if (a > .5) label(ctx, 'わ た し は 、 わ た し の た め に 。', W / 2, 800, { f: 'min', s: 40, c: C.paper, align: 'center', a: prog(a, .5, .9) * .9 });
+  logo(ctx, t, { x: W / 2 + 6, y: 612, s: 300, t0, dt: .085 });
+  if (a > .8) { const st = logoStar({ x: W / 2 + 6, y: 612, s: 300 }); sparkler(ctx, t, { x: st[0], y: st[1], power: 1.1, seed: 9, scale: 1.1 }); }
+  if (a > .5) label(ctx, 'わ た し は 、 わ た し の た め に 。', W / 2, 838, { f: 'min', s: 40, c: C.paper, align: 'center', a: prog(a, .5, .9) * .9 });
   shake(t, h * 24); FX.rgb += 2 + h * 18; FX.flash = Math.max(FX.flash, hit(t, t0, .14) * .9); FX.bloom = .42; FX.vig = .55;
 }
 
@@ -226,14 +226,14 @@ scene(bar(37), bar(41), (ctx, t) => {
   const tShout = 71.32;
   if (t < bar(39)) {
     // 2拍ごとのカットイン
-    const cuts = [['back', C.mag, 'SPARK', C.ink, 1650, 1], ['profile', C.gold, 'LIAR', C.ink, 1250, 1.25], ['ex_pout', C.purple2, 'EGO', C.gold2, 1300, 1.25], ['ex_prank', C.paper, 'SPARKLIAR', C.mag, 1300, 1.2]];
+    const cuts = [['back', C.mag, 'SPARK', C.ink, 1650, 1], ['profile', C.gold, 'LIAR', C.ink, 1250, 1.25], ['ex_wink', C.purple2, 'EGO', C.gold2, 1300, 1.25, { tx: 570, ty: -250, fs: 520, sx: -170 }], ['ex_prank', C.paper, 'SPARKLIAR', C.mag, 1300, 1.2]];
     const n = Math.min(3, Math.floor((t - T0) / (BEAT * 2))), c = cuts[n], tc = T0 + n * BEAT * 2, a = t - tc, k = E.outE(sat(a / .22));
     ctx.save(); cam(ctx, 1 + a * .03, (n % 2 ? 1 : -1) * .012);
     fill(ctx, c[1]); halftone(ctx, 'rgba(20,16,28,.3)', n % 2 ? 0 : 1, 1000, 1);
-    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-.08); const big = c[2]; const fs = big.length > 6 ? 420 : 760;
-    label(ctx, big, -(1 - k) * 300 * (n % 2 ? 1 : -1), fs * .36, { f: 'anton', s: fs, c: c[3], align: 'center', a: .9 }); ctx.restore();
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-.08); const big = c[2], cx = c[6] || {}; const fs = cx.fs || (big.length > 6 ? 420 : 760);
+    label(ctx, big, (cx.tx || 0) - (1 - k) * 300 * (n % 2 ? 1 : -1), fs * .36 + (cx.ty || 0), { f: 'anton', s: fs, c: c[3], align: 'center', a: .9 }); ctx.restore();
     const full = n === 0;
-    spr(ctx, c[0], { x: W / 2 + (n % 2 ? 260 : -200) + (1 - k) * 500 * (n % 2 ? 1 : -1), y: full ? 1900 : H + c[4] * .2, h: full ? 2300 : c[4] * c[5], ol: [12, C.white], sh: [(n % 2 ? -1 : 1) * 30, 24, C.ink], rot: (n % 2 ? 1 : -1) * .03 });
+    spr(ctx, c[0], { x: W / 2 + (n % 2 ? 260 : -200) + (cx.sx || 0) + (1 - k) * 500 * (n % 2 ? 1 : -1), y: full ? 1900 : H + c[4] * .2, h: full ? 2300 : c[4] * c[5], ol: [12, C.white], sh: [(n % 2 ? -1 : 1) * 30, 24, C.ink], rot: (n % 2 ? 1 : -1) * .03 });
     if (n === 3) { const lg = prog(t, tShout, tShout + .05); if (lg > 0) { ctx.fillStyle = 'rgba(8,6,12,.82)'; ctx.fillRect(-100, 600, W + 200, 400); logo(ctx, t, { x: W / 2, y: 900, s: 300, t0: tShout, dt: .07 }); } }
     ctx.restore();
     FX.flash = Math.max(FX.flash, hit(t, tc, .1) * .75); FX.rgb += 3 + hit(t, tc, .2) * 12 + (n === 3 ? 6 : 0); shake(t, hit(t, tc, .2) * 14);
@@ -246,7 +246,7 @@ scene(bar(37), bar(41), (ctx, t) => {
     halftone(ctx, C.mag, 3, 700, .8); halftone(ctx, C.purple2, 2, 500, .7);
     const b = beatIdx(t), hop = -Math.abs(Math.sin(beatPos(t) * Math.PI)) * 46;
     const kin = E.outB(sat(a / .3));
-    for (const [dx, col, ph] of [[-560, C.mag, 1], [560, C.gold, 0]]) spr(ctx, 'front', { x: W / 2 + dx * kin, y: 1120 + (b % 2 === ph ? hop : 0), h: 980, sil: col, flip: dx < 0 ? (b % 2 === 0) : (b % 2 === 1), ol: [8, C.ink] });
+    for (const [dx, col, ph] of [[-560, C.mag, 1], [560, C.gold, 0]]) spr(ctx, 'side', { x: W / 2 + dx * kin, y: 1120 + (b % 2 === ph ? hop : 0), h: 980, sil: col, flip: dx < 0 ? (b % 2 === 0) : (b % 2 === 1), ol: [8, C.ink] });
     spr(ctx, 'front', { x: W / 2, y: 1160 + hop * .6, h: 1160, ol: [10, C.white], sh: [-24, 18, C.ink], flip: Math.floor(beatPos(t) / 2) % 2 === 1 });
     ticker(ctx, 'Sparkliar ✦ わたしは、わたしのために ✦ ', 120, 110, t * 420, { c: C.gold2, rot: -.02 });
     ticker(ctx, '嘘も、エゴも、ぜんぶ抱きしめて ✦ Sparkliar ✦ ', 980, 110, -t * 420 + 900, { c: C.pink, rot: -.02 });
@@ -290,7 +290,7 @@ scene(bar(41), LY[24].start - .03, (ctx, t) => { // L22, L23
     label(ctx, Math.round(lv * 100) + '%', gx + gw + 30, gy + 70, { f: 'dot', s: 70, c: C.gold2 }); label(ctx, 'FULL', gx + gw - 86, gy - 16, { f: 'dot', s: 30, c: C.grey });
     block(ctx, t, { i: 23, x: 90, y: 180, lh: 1.05, anim: 'pop', rows: [[['満たされない', { f: 'dela', s: 170, c: C.white, sh: [9, 9, C.mag] }], ['ままじゃ', { f: 'zk', s: 110, c: C.paper, ml: .08 }]]] });
     block(ctx, t, { i: 23, x: 90, y: 650, lh: 1.05, anim: 'slam', rows: [[['満たされないままじゃ', { s: 1, c: 'none' }]], [['終われないの', { f: 'dela', s: 230, c: C.gold2, sh: [11, 11, C.ink], o: C.ink, ow: 20 }], ['、', { f: 'dela', s: 100, c: C.gold2 }]]] });
-    const th = ct(23, 'ほ') - .07; if (t > th) { const k = E.outB(sat((t - th) / .25)); label(ctx, 'ほんと', 800, 1000 - k * 14, { f: 'boku', s: 150 * k, c: C.pink, rot: -.06, o: C.ink, ow: 14 }); scribble(ctx, 800, 1024, 1250, 996, 7, 12, C.pink, 7, prog(t, th + .2, th + .5), 6); }
+    const th = ct(23, 'ほ') - .07; if (t > th) { const k = E.outB(sat((t - th) / .25)); label(ctx, 'ほんと', 700, 1000 - k * 14, { f: 'boku', s: 150 * k, c: C.pink, rot: -.06, o: C.ink, ow: 14 }); scribble(ctx, 700, 1024, 1100, 999, 7, 12, C.pink, 7, prog(t, th + .2, th + .5), 6); }
     shake(t, hit(t, tw, .22) * 12);
   }
   ctx.restore(); FX.scan = .22; FX.rgb += 2 + kp * 3; FX.bloom = .28; FX.vig = .5;
@@ -301,10 +301,10 @@ scene(LY[24].start - .03, LY[25].start - .03, (ctx, t) => { // L24 都合のい�
   if (t < tB) {
     fill(ctx, C.purple); // ハーレクイン柄
     const dw = 150, dh = 230, off = t * 120; for (let r = -1; r < 7; r++) for (let c2 = -1; c2 < 15; c2++) { if ((r + c2) % 2) continue; const x = c2 * dw - (off % (dw * 2)), y = r * dh / 1 - 60; ctx.fillStyle = (c2 + r) % 4 ? 'rgba(230,0,126,.55)' : 'rgba(212,175,55,.5)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dw, y + dh / 2); ctx.lineTo(x, y + dh); ctx.lineTo(x - dw, y + dh / 2); ctx.closePath(); ctx.fill(); }
-    const k = E.outB(prog(t, tA, tA + .25)), s = SPR.ex_pout, hh = 1120, kk = hh / s.h, px = 1400, py = H + 190;
-    sticker(ctx, 'ex_pout', { x: px, y: py + (1 - k) * 400, h: hh, rot: -.04 });
+    const k = E.outB(prog(t, tA, tA + .25)), s = SPR.ex_angry, hh = 1120, kk = hh / s.h, px = 1400, py = H + 190;
+    sticker(ctx, 'ex_angry', { x: px, y: py + (1 - k) * 400, h: hh, rot: -.04 });
     // ピエロの赤い鼻
-    const nx = px + (.452 - .5) * s.w * kk + 30, ny = py - (1 - .665) * hh + (1 - k) * 400; const tn = ct(24, 'ピ') - .07, kn = E.outB(prog(t, tn, tn + .2));
+    const nx = px + (.452 - .5) * s.w * kk - 2, ny = py - (1 - .665) * hh - 52 + (1 - k) * 400; const tn = ct(24, 'ピ') - .07, kn = E.outB(prog(t, tn, tn + .2));
     if (kn > 0) { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(nx, ny, 58 * kn, 0, TAU); ctx.fill(); ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(nx, ny, 50 * kn, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(nx - 16, ny - 18, 13 * kn, 0, TAU); ctx.fill(); }
     block(ctx, t, { i: 24, x: 90, y: 210, lh: 1.08, anim: 'pop', tEnd: tB, rows: [[['都合のいい', { f: 'zk', s: 120, c: C.white, bg: C.ink, pad: .1 }]], [['ピエロ', { f: 'reg', s: 300, c: C.gold2, sh: [12, 12, C.ink], o: C.ink, ow: 22, k: 'squash' }], ['？', { f: 'reg', s: 300, c: C.white, sh: [12, 12, C.ink], o: C.ink, ow: 22, k: 'spin' }]]] });
   } else if (t < tC) {
@@ -315,7 +315,7 @@ scene(LY[24].start - .03, LY[25].start - .03, (ctx, t) => { // L24 都合のい�
   } else if (t < tD) {
     fill(ctx, C.mag); sunburst(ctx, 1300, 560, 28, t * 1.2, null, 'rgba(255,255,255,.2)'); halftone(ctx, '#8a004b', 3, 600, .8);
     const h0 = hit(t, tC, .3);
-    spr(ctx, 'ex_smirk', { x: 1380, y: H + 240, h: 1380 * (1 + h0 * .1), ol: [14, C.white], sh: [-30, 24, C.ink], rot: .04 });
+    spr(ctx, 'ex_grin', { x: 1380, y: H + 240, h: 1380 * (1 + h0 * .1), ol: [14, C.white], sh: [-30, 24, C.ink], rot: .04 });
     block(ctx, t, { i: 24, x: 60, y: 260, anim: 'slam', tEnd: tD, rows: [[['都合のいいピエロ？ 嘘つき？ ', { s: 1, c: 'none' }]], [['上等', { f: 'reg', s: 420, c: C.gold2, sh: [18, 18, C.ink], o: C.ink, ow: 28 }]], [['だよ', { f: 'reg', s: 300, c: C.white, sh: [14, 14, C.ink], o: C.ink, ow: 24, ml: .5 }]]] });
     shake(t, h0 * 24); FX.flash = Math.max(FX.flash, hit(t, tC, .1) * .8);
   } else {

@@ -18,46 +18,38 @@ function eyeBand(ctx, name, o) { // 目元カットイン
   if (o.border) { ctx.lineWidth = o.bw || 10; ctx.strokeStyle = o.border; ctx.stroke(); }
   ctx.restore();
 }
-/* タイトルロゴ */
-function logo(ctx, t, o) { // {x,y,s,t0,dt,dark,alpha,star}
-  const str = 'Sparkliar', fk = 'dela', size = o.s, dt = o.dt ?? .05, t0 = o.t0 ?? -9;
-  let wsum = 0; const ws = []; for (const ch of str) { const w = cw(fk, ch) * size * .96; ws.push(w); wsum += w; }
-  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot || -.035); ctx.transform(1, 0, -.14, 1, 0, 0);
-  ctx.globalAlpha *= o.alpha ?? 1; ctx.font = fontStr(fk, size); ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-  let x = -wsum / 2; const c1 = o.dark ? C.ink : C.white, c2 = o.c2 || C.mag, shc = o.shadow || (o.dark ? C.gold : C.purple2);
-  for (let pass = 0; pass < 2; pass++) {
-    x = -wsum / 2;
-    for (let i = 0; i < str.length; i++) {
-      const age = t - (t0 + i * dt); const w = ws[i];
-      if (age >= 0) {
-        const k = E.outB2(prog(age, 0, .2)), s = lerp(2.2, 1, E.outE(prog(age, 0, .2)));
-        ctx.save(); ctx.translate(x + w / 2, -size * .36); ctx.scale(s, s); ctx.globalAlpha *= prog(age, 0, .05);
-        if (pass === 0) { ctx.fillStyle = shc; ctx.strokeStyle = shc; ctx.lineWidth = size * .09; ctx.strokeText(str[i], -w / 2 + size * .05, size * .36 + size * .06); ctx.fillText(str[i], -w / 2 + size * .05, size * .36 + size * .06); }
-        else { ctx.strokeStyle = o.dark ? C.paper : C.ink; ctx.lineWidth = size * .07; ctx.strokeText(str[i], -w / 2, size * .36); ctx.fillStyle = i < 5 ? c1 : c2; ctx.fillText(str[i], -w / 2, size * .36); }
-        ctx.restore();
-      }
-      x += w;
+/* タイトルロゴ（支給のロゴ素材）
+   o: {x,y,s,t0,dt,alpha,ol,sh,star}  x,y は「文字のベースライン中央」、s は文字サイズ相当（文字列の幅 = LOGO.K * s）。
+   文字ごとの帯（斜体に合わせて傾けた平行四辺形）に分けて、左から順に叩き込む。 */
+const LOGO = { K: 5.4758, lw: .9273, cx: .4932, cy: .4986, star: [.7226, .1826], cuts: [.1858, .3296, .4571, .5310, .6494, .6872, .7365, .8607], lean: -.18 };
+function logoGeom(o) { const s = SPR.logo, k = LOGO.K * o.s / (LOGO.lw * s.w); return { s, k, cx: o.x, cy: o.y - o.s * .36 }; }
+function logo(ctx, t, o) {
+  const { s, k, cx, cy } = logoGeom(o), dt = o.dt ?? .05, t0 = o.t0 ?? -9, w = s.w * k, h = s.h * k;
+  const whole = () => spr(ctx, 'logo', { x: cx, y: cy, ax: LOGO.cx, ay: LOGO.cy, sc: k, ol: o.ol, sh: o.sh });
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (t - (t0 + 8 * dt) > .22) whole();
+  else {
+    const X = f => cx + (f - LOGO.cx) * w, top = cy - h, bot = cy + h, L = LOGO.lean;
+    for (let i = 0; i < 9; i++) {
+      const age = t - (t0 + i * dt); if (age < 0) continue;
+      const fa = i === 0 ? -.5 : LOGO.cuts[i - 1], fb = i === 8 ? 1.5 : LOGO.cuts[i], mx = X((Math.max(0, fa) + Math.min(1, fb)) / 2), pop = lerp(1.9, 1, E.outE(prog(age, 0, .2)));
+      ctx.save(); ctx.globalAlpha *= prog(age, 0, .05); ctx.translate(mx, cy); ctx.scale(pop, pop); ctx.translate(-mx, -cy);
+      ctx.beginPath(); ctx.moveTo(X(fa) + L * (top - cy), top); ctx.lineTo(X(fb) + L * (top - cy), top); ctx.lineTo(X(fb) + L * (bot - cy), bot); ctx.lineTo(X(fa) + L * (bot - cy), bot); ctx.closePath(); ctx.clip();
+      whole(); ctx.restore();
     }
   }
-  // i の点を火花に
+  // 「i」の点の火花をまたたかせる
   const ai = t - (t0 + 6 * dt);
   if (ai >= 0 && o.star !== false) {
-    let xi = -wsum / 2; for (let i = 0; i < 6; i++) xi += ws[i]; xi += ws[6] / 2;
-    const tw = 1 + .25 * Math.sin(t * 9) + .6 * Math.exp(-ai / .25);
-    ctx.save(); ctx.transform(1, 0, .14, 1, 0, 0);
-    const sx = xi + size * .74 * .14, sy = -size * .76;
-    glow(ctx, sx, sy, size * .5 * tw, C.gold2, .8);
-    star4(ctx, sx, sy, size * .26 * tw, C.gold2, t * 1.4); star4(ctx, sx, sy, size * .15 * tw, '#fff', -t * 2 + .6);
-    ctx.restore();
+    const st = logoStar(o), tw = 1 + .25 * Math.sin(t * 9) + .6 * Math.exp(-ai / .25);
+    glow(ctx, st[0], st[1], o.s * .42 * tw, C.gold2, .55); star4(ctx, st[0], st[1], o.s * .2 * tw, '#fff', t * 1.4, .1);
   }
   ctx.restore();
-  return wsum;
+  return w;
 }
 function logoStar(o) { // ロゴの「i」の点（火花）の画面座標
-  const size = o.s; let wsum = 0; const ws = []; for (const ch of 'Sparkliar') { const w = cw('dela', ch) * size * .96; ws.push(w); wsum += w; }
-  let xi = -wsum / 2; for (let i = 0; i < 6; i++) xi += ws[i]; xi += ws[6] / 2;
-  const sx = xi + size * .74 * .14, sy = -size * .76, r = o.rot ?? -.035;
-  return [o.x + sx * Math.cos(r) - sy * Math.sin(r), o.y + sx * Math.sin(r) + sy * Math.cos(r)];
+  const { s, k, cx, cy } = logoGeom(o);
+  return [cx + (LOGO.star[0] - LOGO.cx) * s.w * k, cy + (LOGO.star[1] - LOGO.cy) * s.h * k];
 }
 /* 暗い基調の背景 */
 function darkBg(ctx, t, o = {}) {
@@ -186,7 +178,7 @@ scene(bar(4), bar(12), (ctx, t) => {
       if (kc > 0) { ctx.save(); ctx.strokeStyle = C.gold; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(ib.x + ib.w / 2, ib.y + ib.h * .5, ib.w * .62, ib.h * .62, -.08, -1.2, -1.2 + TAU * 1.08 * kc); ctx.stroke(); ctx.restore(); label(ctx, 'No.1', ib.x + ib.w * .78, ib.y - 20, { f: 'bebas', s: 64, c: C.gold, a: prog(t, ib.t1 + .3, ib.t1 + .45), rot: -.12 }); }
     } else {
       const TQ = LY[4].start, inQ = E.outB(prog(t, TQ, TQ + .3)), five = t >= LY[5].start - .03;
-      sticker(ctx, 'ex_pout', { x: 1500, y: H + 220, h: 1180 * lerp(.8, 1, inQ), rot: .05 + sway, flip: false });
+      sticker(ctx, 'ex_angry', { x: 1500, y: H + 220, h: 1180 * lerp(.8, 1, inQ), rot: .05 + sway, flip: false });
       if (!five) {
         block(ctx, t, { i: 4, x: 180, y: 230, lh: 1.02, anim: 'pop', tEnd: LY[5].start - .03, rows: [
           [['思っちゃ', { f: 'zk', s: 130, c: C.ink }]],
