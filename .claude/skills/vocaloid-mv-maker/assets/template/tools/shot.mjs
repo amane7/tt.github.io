@@ -2,6 +2,7 @@
 //   node tools/shot.mjs out/a.jpg 12.3 45.6 ...      指定した秒のフレームを並べる
 //   node tools/shot.mjs out/sheet.jpg --cuts          絵コンテの全カットを1枚ずつ（各カットの 70% 地点）
 //   node tools/shot.mjs out/sheet.jpg --cuts 30 70    30〜70秒にかかるカットだけ
+//   node tools/shot.mjs out/sheet.jpg --cuts --vert   9:16。範囲を省くとショート（SONG.short）の範囲だけ（全カットは --all）
 //   --vert 9:16 版 / --full 原寸で1フレームだけ（サムネイル・拡大確認用） / --at 0.3 カット内の位置（--cuts 用）
 import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -27,8 +28,10 @@ if (process.argv[1].endsWith('shot.mjs')) {
   const srv = await serve(); const browser = await chromium.launch(); let page;
   try { page = await openPage(browser, srv.address().port, vert); } catch (e) { console.error(String(e.message || e)); await browser.close(); srv.close(); process.exit(1); }
   if (cuts) {
-    const [from, to] = [times[0] ?? -1, times[1] ?? 1e9]; const C = (await page.evaluate('window.CUTS')).filter(c => c.b > from && c.a < to);
-    times = C.map(c => c.a + (c.b - c.a) * at); labels = C.map(c => `#${c.n} ${c.shot}${c.lines.length ? ' L' + c.lines.join(',') : ''}`);
+    let [from, to] = [times[0] ?? -1, times[1] ?? 1e9], clip = false;
+    if (vert && !times.length && !flag('--all')) { const sh = await page.evaluate('(window.SONG || {}).short || null'); if (sh) { from = sh.from; to = sh.to; clip = true; } }   // 縦で範囲を省いたらショートの範囲だけ
+    const C = (await page.evaluate('window.CUTS')).filter(c => c.b > from && c.a < to);
+    times = C.map(c => { const a = clip ? Math.max(c.a, from) : c.a, b = clip ? Math.min(c.b, to) : c.b; return a + (b - a) * at; }); labels = C.map(c => `#${c.n} ${c.shot}${c.lines.length ? ' L' + c.lines.join(',') : ''}`);
   }
   const per = vert ? 6 : 3, cols = full ? 1 : Math.min(times.length, vert ? per : times.length <= 4 ? 2 : per);
   const data = await page.evaluate(({ times, cols, full, vert, labels }) => {

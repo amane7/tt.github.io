@@ -90,7 +90,7 @@ def bbox(a, thr=12):
 
 
 def component(im, box, keep_all=False):
-    x, y, w, h = [int(v) for v in box]; p = 10
+    x, y, w, h = [int(v) for v in box]; p = 0 if keep_all else 10      # keep_all は指定した範囲そのまま（隣の文字や絵を巻き込まない）
     x0, y0, x1, y1 = max(0, x - p), max(0, y - p), min(im.shape[1], x + w + p), min(im.shape[0], y + h + p)
     c = im[y0:y1, x0:x1].copy()
     if not keep_all:
@@ -192,7 +192,11 @@ for name, sp in man['sprites'].items():
 json.dump(META, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
 for f in os.listdir(OUT):   # 台帳から外したスプライトの古い PNG は消す
     if f.endswith('.png') and f[:-4] not in META: os.remove(os.path.join(OUT, f))
-json.dump(man, open(MAN, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+# 台帳は「1スプライト1行」で書き戻す（毎回同じ形なので、行単位で直しやすい）
+_items = list(man['sprites'].items()); _rest = {k: v for k, v in man.items() if k != 'sprites'}
+with open(MAN, 'w', encoding='utf-8') as fo:
+    fo.write('{\n' + ''.join(f' {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},\n' for k, v in _rest.items()) + ' "sprites": {\n')
+    fo.write(',\n'.join(f'  {json.dumps(n, ensure_ascii=False) + ":":<14} {json.dumps(sp, ensure_ascii=False)}' for n, sp in _items) + '\n }\n}\n')
 
 # ---------------------------------------------------------------- 確認用シート（市松の上に置き、目盛りと顔の位置を描く）
 CELL = 520; cols = min(4, max(1, len(SHEET))); rows = (len(SHEET) + cols - 1) // cols
@@ -214,6 +218,31 @@ for n, (name, crop, m, note) in enumerate(SHEET):
     cv2.putText(sheet, f"{name} [{m['role']}]" + (' cut' if m['cutB'] else ''), (cx + 8, cy + 24), cv2.FONT_HERSHEY_SIMPLEX, .62, (255, 255, 255), 2, cv2.LINE_AA)
 Image.fromarray(sheet).save(os.path.join(WORK, 'art_sheet.jpg'), quality=88)
 
+# ---------------------------------------------------------------- 顔まわりの拡大シート（全身の絵は顔が小さく、上のシートでは face を読み切れない）
+FZ = [(n_, c_, m_) for n_, c_, m_, _ in SHEET if 'face' in m_]
+if FZ:
+    cols = min(4, len(FZ)); rows = (len(FZ) + cols - 1) // cols
+    zs = np.zeros((rows * (CELL + 46), cols * CELL, 3), np.uint8); zs[:] = (30, 30, 34)
+    for n, (name, crop, m) in enumerate(FZ):
+        cx, cy = (n % cols) * CELL, (n // cols) * (CELL + 46); h, w = crop.shape[:2]; f = m['face']; r = max(f['fw'] * w * 1.5, 48)
+        x0, x1 = int(max(0, f['ex'] * w - r)), int(min(w, f['ex'] * w + r)); y0, y1 = int(max(0, f['ey'] * h - r)), int(min(h, f['ey'] * h + r))
+        sub = crop[y0:y1, x0:x1]; k = min((CELL - 70) / sub.shape[1], (CELL - 70) / sub.shape[0])
+        sm = cv2.resize(sub, (max(1, round(sub.shape[1] * k)), max(1, round(sub.shape[0] * k))), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC); sh, sw = sm.shape[:2]; ox, oy = cx + 44 + (CELL - 60 - sw) // 2, cy + 56 + (CELL - 70 - sh) // 2
+        yy, xx = np.mgrid[0:sh, 0:sw]; chk = np.where(((yy // 16 + xx // 16) % 2)[..., None] == 0, np.array([200, 60, 200], np.uint8), np.array([70, 200, 90], np.uint8))
+        al = sm[..., 3:4].astype(np.float32) / 255; zs[oy:oy + sh, ox:ox + sw] = (sm[..., :3] * al + chk * (1 - al)).astype(np.uint8)
+        for ax, (lo, hi, full) in enumerate(((x0, x1, w), (y0, y1, h))):   # 目盛りは「絵全体に対する比率」
+            span = (hi - lo) / full; step = next(s_ for s_ in (.01, .02, .05, .1, .2) if span / s_ <= 10); v = np.ceil(lo / full / step) * step
+            while v * full <= hi + 1e-6:
+                q = round((v * full - lo) * k)
+                if ax == 0: cv2.line(zs, (ox + q, oy), (ox + q, oy + sh), (190, 190, 190), 1); cv2.putText(zs, f'{v:.2f}', (ox + q - 14, oy - 5), cv2.FONT_HERSHEY_SIMPLEX, .4, (255, 255, 0), 1, cv2.LINE_AA)
+                else: cv2.line(zs, (ox, oy + q), (ox + sw, oy + q), (190, 190, 190), 1); cv2.putText(zs, f'{v:.2f}', (ox - 40, oy + q + 4), cv2.FONT_HERSHEY_SIMPLEX, .4, (255, 255, 0), 1, cv2.LINE_AA)
+                v += step
+        fx, fy, fw = ox + round((f['ex'] * w - x0) * k), oy + round((f['ey'] * h - y0) * k), round(f['fw'] * w * k)
+        cv2.drawMarker(zs, (fx, fy), (0, 255, 255), cv2.MARKER_CROSS, 30, 2); cv2.line(zs, (fx - fw // 2, fy), (fx + fw // 2, fy), (0, 255, 255), 2)
+        cv2.line(zs, (fx - fw // 2, fy - 14), (fx - fw // 2, fy + 14), (0, 255, 255), 2); cv2.line(zs, (fx + fw // 2, fy - 14), (fx + fw // 2, fy + 14), (0, 255, 255), 2)
+        cv2.putText(zs, f"{name}  face: [{f['ex']}, {f['ey']}, {f['fw']}]", (cx + 8, cy + 24), cv2.FONT_HERSHEY_SIMPLEX, .55, (255, 255, 255), 2, cv2.LINE_AA)
+    Image.fromarray(zs).save(os.path.join(WORK, 'art_faces.jpg'), quality=90)
+
 # ---------------------------------------------------------------- 配色の提案（キャラクターの色から）
 def hx(rgb): return '#%02x%02x%02x' % tuple(int(round(v)) for v in rgb)
 pal = {}
@@ -231,6 +260,6 @@ if pal_px:
     for i, (k, v) in enumerate(pal.items()):
         sw[:, i * 180:(i + 1) * 180] = [int(v[j:j + 2], 16) for j in (1, 3, 5)]; cv2.putText(sw, f'{k} {v}', (i * 180 + 8, 52), cv2.FONT_HERSHEY_SIMPLEX, .55, (255, 255, 255), 2, cv2.LINE_AA)
     Image.fromarray(sw).save(os.path.join(WORK, 'palette.jpg'))
-print(f'\n{len(META)} 個のスプライト → assets/art/   確認用: work/art_sheet.jpg' + (f"\n配色の提案（キャラの色から）: palette: {json.dumps(pal)}  → work/palette.jpg" if pal else ''))
-if first: print('art.json を作りました。art_sheet.jpg を見て role と face（目の中心と顔幅。水色の十字と横棒）を直し、もう一度実行してください。')
+print(f'\n{len(META)} 個のスプライト → assets/art/   確認用: work/art_sheet.jpg（全体） / work/art_faces.jpg（顔まわりの拡大）' + (f"\n配色の提案（キャラの色から）: palette: {json.dumps(pal)}  → work/palette.jpg" if pal else ''))
+if first: print('art.json を作りました。art_sheet.jpg で role を、art_faces.jpg で face（目の中心と顔幅。水色の十字と横棒）を確かめて直し、もう一度実行してください。')
 if not any(m['role'] in ('full', 'bust') for m in META.values()): print('! キャラクターの絵（role: full / bust）が1枚もありません')

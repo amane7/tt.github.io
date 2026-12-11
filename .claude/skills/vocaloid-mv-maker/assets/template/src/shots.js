@@ -153,6 +153,10 @@ function buildStory() {
     if (e.spr && !SPR[e.spr]) throw new Error(`storyboard[${n}]: スプライト "${e.spr}" がありません（${Object.keys(SPR).join(', ')}）`);
   });
   if (ents.length) ents[0].a = Math.min(ents[0].a, 0);
+  if (VERT && S0.short) {   // ショートは 1 コマ目から最初のカットを見せる（short.from の直後 0.5 秒以内に始まるカットを from まで前に伸ばす）
+    const k = ents.findIndex(e => e.a > S0.short.from && e.a - S0.short.from <= .5);
+    if (k >= 0 && (k === 0 || ents[k - 1].a + .05 < S0.short.from)) ents[k].a = S0.short.from;
+  }
   ents.forEach((e, n) => {
     const nx = ents[n + 1]; e.b = e.to ?? (nx ? nx.a : DUR + 2);
     if (nx && nx.a <= e.a + .05) throw new Error(`storyboard[${n + 1}] (${nx.shot}): 開始 ${nx.a.toFixed(2)}s が前のカット ${e.a.toFixed(2)}s より後になっていません（順番か at: を確認）`);
@@ -255,11 +259,12 @@ SHOT.burst = (ctx, t, S) => {
   else if (tone === 1) { fill(ctx, C.key); sunburst(ctx, fx, fy + 130, 36, t * .4, null, 'rgba(255,255,255,.14)'); halftone(ctx, C.keyD, 3, hv(760, 1000), .8); halftone(ctx, mix(C.key, '#ffffff', .8), 2, 420, .5); }
   else chorusBg(ctx, t, { cx: fx, cy: fy + 130 });
   speedLines(ctx, fx, fy + 90, 80, beatIdx(t, 2) + 5, tone === 1 ? rgba(C.ink, .28) : rgba(C.key, .3), hv(560, 640), 240, 28);
-  const info0 = S.pageAt(t), heroT = o.fireAt ?? (S.pages.length ? S.pages[S.pages.length - 1].t0 : S.a), moe = o.fire ? prog(t, heroT, heroT + .5) : 0;
-  if (moe > 0) flames(ctx, t, { y: H + 40, h: hv(560, 760) * E.outC(moe) * (1 + bp * .08), seed: 3, speed: 1.5, colors: tone === 2 ? [C.keyD, C.key, C.keyL, '#ffffff'] : tone === 1 ? [C.ink, mix(C.key, C.ink, .75), C.acc, C.accL] : [C.base2, C.key, C.acc, C.accL] });
-  if (S.o.mid) S.o.mid(ctx, t, S);
   const R = VERT ? { x: 60, y: 290, w: 960, h: 640, align: 'l' } : fl ? { x: 860, y: 70, w: 980, h: 940, align: 'r' } : { x: 90, y: 70, w: 980, h: 940, align: 'l' };
   const st = Object.assign((tone === 1 ? TS.onKey : tone === 2 ? TS.onAcc : TS.hero)(), { cap: hv([150, 230, 440], [130, 200, 330]), lh: 1.02 });
+  const heroT = o.fireAt ?? (S.pages.length ? S.pages[S.pages.length - 1].t0 : S.a), moe = o.fire ? prog(t, heroT, heroT + .5) : 0;
+  const fireH = VERT ? 760 : clamp(H - (R.y + S.textH(ctx, R, st)) + 70, 300, 560);      // 16:9 は炎を歌詞ブロックの下に収める（行数が多いと低くなる）
+  if (moe > 0) flames(ctx, t, { y: H + 40, h: fireH * E.outC(moe) * (1 + bp * .08), seed: 3, speed: 1.5, colors: tone === 2 ? [C.keyD, C.key, C.keyL, '#ffffff'] : tone === 1 ? [C.ink, mix(C.key, C.ink, .75), C.acc, C.accL] : [C.base2, C.key, C.acc, C.accL] });
+  if (S.o.mid) S.o.mid(ctx, t, S);
   chr(ctx, name, { fx: fx + Math.sin(t * 2.2) * 8, fy, fw: fw * (1 + bp * .014) * lerp(1.5, 1, k), ...under(ctx, S, R, st, 90), ol: [9, C.white], sh: [-36 * dir, 24, tone === 1 ? C.ink : C.key], rot: Math.sin(t * BEAT * 6.8) * .01, flip: o.flipSpr, tint: moe > 0 ? [tone === 2 ? C.key : C.acc, .12 * moe, 'source-atop'] : null });
   embers(ctx, t, { n: 80, seed: 11, color: tone === 2 ? ['#fff', C.key, C.ink] : [C.accL, '#fff', tone === 1 ? C.ink : C.keyL], size: 6, rise: hv(1100, 1700), alpha: .9, mode: tone === 2 ? 'source-over' : 'lighter' });
   S.text(ctx, t, R, st);
@@ -308,10 +313,12 @@ SHOT.stage = (ctx, t, S) => {
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(cx, feet + 2, 250, 46, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = C.acc; ctx.beginPath(); ctx.ellipse(cx, feet - 10, 230 + hk * 30, 38 + hk * 6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(cx, feet - 16, 200, 30, 0, 0, TAU); ctx.fill();
   if (S.o.mid) S.o.mid(ctx, t, S);
-  if (full) chrFull(ctx, name, { x: cx, y: feet, h: hv(930, 1010) * (1 + hk * .05 + bp * .008), ol: [8, C.white], sh: [-18, 10, tone ? C.acc : C.key], flip: o.flipSpr });
-  else chr(ctx, name, { fx: cx, fy: hv(520, 1250), fw: hv(330, 480), ol: [9, C.white], sh: [-18, 10, tone ? C.acc : C.key], flip: o.flipSpr });
   const R = VERT ? { x: 70, y: 290, w: 940, h: 500, align: 'c' } : S.flip ? { x: 1020, y: 80, w: 820, h: 900, align: 'r' } : { x: 90, y: 80, w: 820, h: 900, align: 'l' };
-  S.text(ctx, t, R, Object.assign(TS.hero(), { sh: [C.ink, C.ink, C.ink], c: [C.white, tone ? C.accL : C.keyL, C.accL], ring: C.accL }));
+  const st = Object.assign(TS.hero(), { sh: [C.ink, C.ink, C.ink], c: [C.white, tone ? C.accL : C.keyL, C.accL], ring: C.accL });
+  const fh = VERT ? clamp(feet - (R.y + S.textH(ctx, R, st)) + 20, 1000, 1240) : 930;     // 縦は歌詞の下いっぱいまで全身を大きく
+  if (full) chrFull(ctx, name, { x: cx, y: feet, h: fh * (1 + hk * .05 + bp * .008), ol: [8, C.white], sh: [-18, 10, tone ? C.acc : C.key], flip: o.flipSpr });
+  else chr(ctx, name, { fx: cx, fy: hv(520, 1250), fw: hv(330, 480), ...under(ctx, S, R, st), ol: [9, C.white], sh: [-18, 10, tone ? C.acc : C.key], flip: o.flipSpr });
+  S.text(ctx, t, R, st);
   ctx.restore(); FX.rgb += 2 + hk * 14; FX.bloom = .34; FX.vig = .5; FX.flash = Math.max(FX.flash, hit(t, S.a, .12) * .5);
 };
 // ---- colors : 2拍ごとに色が切り替わる。明るい・カラフルな行、「鮮やか」「自由」
@@ -336,14 +343,17 @@ SHOT.voices = (ctx, t, S) => {
   const q = (LY[S.lines[0]] ? LY[S.lines[0]].text.match(/[「『]([^」』]+)[」』]/) : null), says = o.says || (q ? [q[1]] : ['……']);
   ctx.save(); cam(ctx, 1 + kp * .012, 0);
   grad(ctx, mix(C.grey, C.ink, .78), mix(C.grey, '#000000', .93)); halftone(ctx, C.grey, 3, hv(700, 900), .35); dotGrid(ctx, 'rgba(255,255,255,.05)', 60, 2);
-  const P = VERT ? [[300, 1010, 460, 100, -.06], [760, 1120, 440, 96, .05], [260, 1330, 420, 92, .07], [800, 1470, 400, 90, -.04], [330, 1560, 380, 86, .03], [720, 900, 380, 86, -.08]]
+  // 吹き出し [x, y, 幅, 高さ, 傾き, 手前か]。縦は顔を避けて、髪の左右（キャラの奥）と胸から下（キャラの手前）に散らす
+  const P = VERT ? [[220, 990, 400, 92, -.06], [860, 1070, 400, 90, .05], [150, 1700, 320, 84, .07, 1], [935, 1780, 320, 84, -.04, 1], [540, 1872, 380, 80, .03, 1], [820, 930, 360, 84, -.08]]
     : [[330, 250, 560, 120, -.06], [1040, 170, 500, 108, .05], [250, 820, 520, 112, .07], [930, 900, 470, 100, -.04], [640, 520, 430, 96, .03], [1250, 520, 420, 94, -.08]];
   const pg = S.pageAt(t), late = pg && pg.n > 0;
-  P.forEach((b, n) => { const a = t - (S.a + [0, .36, .66, .96, 1.2, 1.34][n]); if (a < 0) return; const k = E.outB(sat(a / .22)), bx = S.flip && !VERT ? W - b[0] : b[0]; ctx.save(); ctx.globalAlpha = sat(a / .06) * (late ? .3 : .9);
+  const bubbles = front => P.forEach((b, n) => { if (!!b[5] !== front) return; const a = t - (S.a + [0, .36, .66, .96, 1.2, 1.34][n]); if (a < 0) return; const k = E.outB(sat(a / .22)), bx = S.flip && !VERT ? W - b[0] : b[0]; ctx.save(); ctx.globalAlpha = sat(a / .06) * (late ? (front ? .55 : .3) : .9);
     speechBox(ctx, bx, b[1] + (1 - k) * 60, b[2] * k, b[3], b[4], mix(C.paper, C.grey, .25), C.ink, n % 2 ? 1 : -1);
     label(ctx, says[n % says.length], bx, b[1] + b[3] * .17 + (1 - k) * 60, { f: 'zk', s: Math.min(b[3] * .5, b[2] * .86 / Math.max(1, says[n % says.length].length)), c: mix(C.ink, C.grey, .3), align: 'center', rot: b[4] }); ctx.restore(); });
+  bubbles(false);
   if (S.o.mid) S.o.mid(ctx, t, S);
   chr(ctx, name, { fx: L.fx, fy: L.fy, fw: L.fw, topMin: L.topMin, ...under(ctx, S, L.R, TS.plate()), ol: [12, C.white], sh: [-26 * L.dir, 20, C.key], rot: .03 * L.dir + Math.sin(t * 3) * .01, flip: o.flipSpr });
+  bubbles(true);
   S.text(ctx, t, L.R, Object.assign(TS.plate(), { bg: [C.ink, null, null], pad: [.05, 0, 0], c: [C.white, C.accL, C.key], sh: [null, C.ink, C.white], rot: [0, 0, -.04] }));
   ctx.restore(); FX.sat = .9; FX.rgb += 2 + kp * 3; FX.bloom = .2; FX.vig = .45; FX.flash = Math.max(FX.flash, hit(t, S.a, .1) * .4);
 };

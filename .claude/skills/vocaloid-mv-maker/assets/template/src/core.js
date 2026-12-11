@@ -135,20 +135,21 @@ function block(ctx, t, o) {
       spans.push({ glyphs, st, size, fk, w: wspan, x0, str });
       wsum = x0 + wspan + (st.mr || 0) * size; maxS = Math.max(maxS, size * (st.lhk || 1));
     }
-    rows.push({ spans, w: wsum, h: maxS }); maxW = Math.max(maxW, wsum);
+    rows.push({ spans, w: wsum, h: maxS, bg: spans.some(s => s.st.bg) }); maxW = Math.max(maxW, wsum);
   }
   const lh = o.lh ?? 1.12; let K = o.scale || 1;
+  const lhOf = r => r.bg ? Math.max(lh, 1.2) : lh;      // 札（bg）のある行は、札の下端が次の行にかぶらないよう行送りを広げる
   if (o.fitW) K *= (o.fit === 'exact' ? o.fitW / maxW : Math.min(1, o.fitW / maxW));
-  if (o.fitH) { let hh = 0; rows.forEach((r, n) => { hh += r.h * (n < rows.length - 1 ? lh : 1); }); if (hh * K > o.fitH) K = o.fitH / hh; }
+  if (o.fitH) { let hh = 0; rows.forEach((r, n) => { hh += r.h * (n < rows.length - 1 ? lhOf(r) : 1); }); if (hh * K > o.fitH) K = o.fitH / hh; }
   const info = { rows: [], w: maxW * K, h: 0, K };
   let yy = 0;
   for (const r of rows) {
     const rx = o.align === 'c' ? -r.w / 2 : o.align === 'r' ? -r.w : 0; const base = yy + r.h * .88;
     const ri = { x: o.x + rx * K, y: o.y + yy * K, w: r.w * K, h: r.h * K, base: o.y + base * K, spans: [] };
     for (const s of r.spans) ri.spans.push({ x: o.x + (rx + s.x0) * K, y: o.y + (base - s.size * .88) * K, w: s.w * K, h: s.size * K, base: o.y + base * K, t0: s.glyphs[0].t, t1: s.glyphs[s.glyphs.length - 1].t, str: s.str });
-    info.rows.push(ri); r._rx = rx; r._base = base; yy += r.h * lh;
+    info.rows.push(ri); r._rx = rx; r._base = base; yy += r.h * lhOf(r);
   }
-  info.h = (yy - (rows.length ? rows[rows.length - 1].h * (lh - 1) : 0)) * K; info.cur = cursor;
+  info.h = (yy - (rows.length ? rows[rows.length - 1].h * (lhOf(rows[rows.length - 1]) - 1) : 0)) * K; info.cur = cursor;
   if (o.dry) return info;
   if (window.LINT && !o.rot && !o.nolint) lintBox(t, o, info);
   // exit

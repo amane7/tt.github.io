@@ -28,7 +28,7 @@
 ```bash
 node tools/shot.mjs out/h1.jpg --cuts 0 70       # 区間を分けると1枚が大きく見える（20カット前後ずつ）
 node tools/shot.mjs out/h2.jpg --cuts 70 140
-node tools/shot.mjs out/v1.jpg --cuts --vert     # 縦。全カットが出るので、ショートの範囲だけなら --cuts 33 71 --vert
+node tools/shot.mjs out/v1.jpg --cuts --vert     # 縦。範囲を省くとショート（SONG.short）の範囲だけ。全カットなら --all を足す
 node tools/shot.mjs out/a.jpg --cuts 30 50 --at 0.95   # カットの終わり際（歌詞が出きった状態）
 ```
 
@@ -104,7 +104,7 @@ node tools/shot.mjs out/a.jpg --cuts 30 50 --at 0.95   # カットの終わり�
 node render.mjs --short            # out/<曲名>_Short.mp4
 node render.mjs --light            # out/<曲名>_MV.mp4 と out/<曲名>_MV_light.mp4（投稿・共有用の軽量版）
 node render.mjs --from 36 --to 48 --out out/test.mp4      # 区間だけ試し撮り
-bash tools/qc.sh out/<曲名>_MV.mp4 out/qc_full.jpg         # 等間隔 12 枚
+bash tools/qc.sh out/<曲名>_MV.mp4 out/qc_full.jpg         # 最初と最後のコマ＋等間隔 10 枚
 bash tools/qc.sh out/<曲名>_Short.mp4 out/qc_short.jpg 0.5 3 8 15 22 30 35   # 秒を指定
 ```
 
@@ -115,7 +115,7 @@ bash tools/qc.sh out/<曲名>_Short.mp4 out/qc_short.jpg 0.5 3 8 15 22 30 35   #
 - `duration`：フルは曲の長さ、ショートは `to − from` と一致
 - シート：最初と最後のコマが真っ黒でない（最後は暗転の途中で良い）。途中に真っ黒・真っ白のコマが無い
 
-レンダー時間の目安（3ワーカー）：ショート 37 秒で約 2 分、フル 3 分 14 秒で約 10 分。遅いときは他の重い処理と重なっている。`--workers 4` で少し速くなる（コア数まで）。
+レンダー時間の目安（3ワーカー）：ショート 37 秒で約 2 分、フル 3 分 14 秒で描画 約 11 分（`--light` の軽量版づくりにさらに約 4 分）。遅いときは他の重い処理と重なっている。`--workers 4` で少し速くなる（コア数まで）。
 
 ## 6. 納品前の最終チェックリスト
 

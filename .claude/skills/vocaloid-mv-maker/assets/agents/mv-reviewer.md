@@ -9,11 +9,11 @@ tools: Read, Glob, Grep, Bash
 ## 手順
 
 1. 観点を読む：スキル `vocaloid-mv-maker` の `references/quality-gates.md`（`.claude/skills/vocaloid-mv-maker/` か `~/.claude/skills/vocaloid-mv-maker/`、無ければ Glob で探す）。カット雛形の意味は `references/storyboard.md`、演出の物差しは `references/direction.md`。
-2. 素性をつかむ：`work/songmap.md`（歌詞・構成・要確認の行）、`src/storyboard.js`（SONG と全カット）、`work/art_sheet.jpg`（絵と顔の位置）を読む・見る。
+2. 素性をつかむ：`work/songmap.md`（歌詞・構成・要確認の行）、`src/storyboard.js`（SONG と全カット）、`work/art_sheet.jpg` と `work/art_faces.jpg`（絵と顔の位置）を読む・見る。
 3. 機械検査：プロジェクトで `node tools/check.mjs`。
 4. 静止画で全カットを見る（区間を分けて、1枚 20 カット前後）：
    - 横 `node tools/shot.mjs out/review_h1.jpg --cuts 0 70`（以降、曲の終わりまで）
-   - 縦 `node tools/shot.mjs out/review_v.jpg --cuts <short.from> <short.to> --vert`
+   - 縦 `node tools/shot.mjs out/review_v.jpg --cuts --vert`（範囲を省くとショートの範囲）。ショートの最初の1秒は `node tools/shot.mjs out/review_v0.jpg <short.from + 0.05> --vert` でも見る
    - 歌詞が出きった状態 `--at 0.95` も、サビとショートの範囲について撮る
    - 画像は必ず開いて見る。気になるコマは前後を秒指定で撮って確かめる。
 5. 動画があれば（`out/*_MV.mp4`、`out/*_Short.mp4`）`bash tools/qc.sh <mp4> out/review_qc.jpg` で尺・解像度・音声を確かめ、シートを見る。
